@@ -1,6 +1,7 @@
 // Configuración de hardware y tiempos del firmware.
-// Los pines y las polaridades salen de los planos eléctricos (docs/planos.pdf):
-// contrástalos antes de instalar. Ver docs/protocol.md §7.
+// Los pines salen de los planos eléctricos (docs/planos.pdf, E03 y E06) y ya se
+// contrastaron. La polaridad del colgador NO la fija el plano: ver HOOK_UP_LEVEL.
+// Resumen del contraste en docs/protocol.md §7.
 #pragma once
 #include <Arduino.h>
 
@@ -16,9 +17,11 @@ static const uint8_t PIEZO_PINS[4] = {A0, A1, A2, A3};
 
 // ---- Polaridades ------------------------------------------------------------
 // Nivel de PIN_HOOK cuando el teléfono está DESCOLGADO.
-//   LOW  = contacto cerrado a GND al descolgar (lo habitual en un teléfono antiguo).
+//   LOW  = contacto cerrado a GND al descolgar.
 //   HIGH = al revés.
-// *** VERIFICAR contra la nota 3 de la lámina E03. ***
+// El plano no lo dice: la nota 3 de E03 es «si el colgador lee al revés, se cambia en el
+// programa». *** COMPROBAR EN OBRA: con el auricular colgado debe llegar DOWN tras READY;
+// si llega UP, cambia este valor. ***
 #define HOOK_UP_LEVEL LOW
 
 // Nivel de PIN_DIAL cuando el contacto de pulsos está ABIERTO (= un pulso).

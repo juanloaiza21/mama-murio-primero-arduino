@@ -9,11 +9,11 @@ cámara con datamoshing, y en el último aparece la inscripción:
 
 El Arduino **solo manda eventos** (golpes, colgador, disco). **TouchDesigner decide todo.**
 
-> ⚠ **`docs/planos.pdf` no estaba disponible** cuando se escribió este software, así que los
-> pines y las polaridades salen del texto del pedido y **no se contrastaron con las láminas
-> E01, E03, E05 y E06**. La lista de cosas por verificar está en
-> [`docs/protocol.md` §7](docs/protocol.md). Lo más importante: la polaridad del colgador
-> (`HOOK_UP_LEVEL` en `firmware/include/config.h`, nota 3 de E03).
+> Los planos (`docs/planos.pdf`) se contrastaron con el software: pines, disco, piezos, cámara y
+> salida de video coinciden (tabla en [`docs/protocol.md` §7](docs/protocol.md)). Lo que **solo se
+> puede resolver en obra**: la polaridad del colgador (`HOOK_UP_LEVEL` en
+> `firmware/include/config.h`; los planos dicen «si lee al revés, se cambia en el programa») y
+> que el auricular solo recibe el **canal izquierdo** (E04 nota 4).
 
 ## Qué hay aquí
 
@@ -62,7 +62,7 @@ Antes de instalar, **revisa `firmware/include/config.h`** contra los planos:
 | `PIEZO_PINS` | A0 a A3 | piezos PZ1 a PZ4 |
 | `PIN_HOOK` | D2, `INPUT_PULLUP` | colgador S1 |
 | `PIN_DIAL` | D3, `INPUT_PULLUP` | disco S2: en reposo cerrado (LOW), cada pulso lo abre |
-| `HOOK_UP_LEVEL` | `LOW` | **nivel con el teléfono descolgado. Verificar con la nota 3 de E03.** |
+| `HOOK_UP_LEVEL` | `LOW` | **nivel con el teléfono descolgado. Los planos no lo fijan (nota 3 de E03): si con el auricular colgado llega `UP`, ponlo en `HIGH`.** |
 
 **Ajustar el umbral de golpe con la instalación montada.** Con un monitor serial (o desde
 TouchDesigner con `op('papa_io').module.send(...)`):
@@ -195,15 +195,15 @@ Las pruebas de socat se omiten solas si no hay `socat` (y en Windows).
 
 ## Qué está verificado y qué no
 
-Lo asumido sobre los planos está en [`docs/protocol.md`](docs/protocol.md) §7. El estado real:
+El contraste con los planos está en [`docs/protocol.md`](docs/protocol.md) §7. El estado real:
 
 | | Estado |
 |---|---|
-| Lógica pura del firmware | ✔ probada en el PC |
-| Firmware compila para el ATmega328P | ✔ con `avr-gcc 7.3.0` + núcleo Arduino AVR: 7684 B de flash (23 %), 469 B de RAM (23 %). **No** con `pio run` (ver abajo). |
+| Lógica pura del firmware | ✔ `pio test -e native`: 73 pruebas, 73 correctas |
+| Firmware compila para el ATmega328P | ✔ `pio run -e uno`: 6792 B de flash (21,1 %), 456 B de RAM (22,3 %); las 4 advertencias son del núcleo Arduino, ninguna de este código. (Antes también con `avr-gcc 7.3.0` suelto: 7684 B / 469 B, otra versión del compilador.) |
 | Simulador y protocolo | ✔ probados (incluida la conformidad con el firmware) |
 | Máquina de estados y adaptador | ✔ probados con relojes y TouchDesigner simulados |
-| `platformio.ini` | ✔ lo lee PlatformIO y detecta las 6 suites; ✘ no se ejecutó `pio run` ni `pio test` (el registro de PlatformIO estaba bloqueado en el entorno donde se escribió) |
+| `platformio.ini` | ✔ `pio run -e uno` y `pio test -e native` ejecutados con PlatformIO real. ✘ **No** se cargó el firmware en una placa (`pio run -t upload`). |
 | **Red de nodos de TouchDesigner** | ✘ **nada probado en un TouchDesigner real** (ni el `.toe`, ni los nombres de parámetros, ni el datamoshing, ni el audio) |
 | **Hardware real** | ✘ ni piezos, ni colgador, ni disco, ni el audio al auricular, ni la cámara de cinta, ni el televisor |
-| `docs/planos.pdf` | ✘ no estaba disponible: pines y polaridades sin contrastar |
+| `docs/planos.pdf` | ✔ leído y contrastado (pines, disco, piezos, cámara, video, audio). ✘ La polaridad del colgador no aparece en los planos: se comprueba en obra. |

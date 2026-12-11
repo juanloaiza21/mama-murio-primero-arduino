@@ -158,17 +158,37 @@ algún día cambia el formato, sube `version`: los datos viejos se descartan.
 Solo se escriben los bytes que cambian (`EEPROM.update`), y la escritura de
 `SAVE` bloquea el `loop()` unos 30 ms: es lo único que no es instantáneo.
 
-## 7. Qué se asumió porque no pude leer `docs/planos.pdf`
+## 7. Contraste con los planos (`docs/planos.pdf`, rev. A, 10/12/2026)
 
-El archivo `docs/planos.pdf` **no estaba disponible** cuando se escribió este
-software. Todo lo de hardware salió del texto del pedido. Antes de instalar,
-contrasta con los planos:
+El software se escribió primero a partir del texto del pedido, sin los planos. Después se
+leyeron las ocho láminas (P01, E00 a E06) y se contrastó cada supuesto:
 
-- [ ] **E01 / E03**: pines A0 a A3, D2, D3, D13 y que S1 y S2 van a GND (por eso `INPUT_PULLUP`).
-- [ ] **E03, nota 3**: polaridad del colgador → `HOOK_UP_LEVEL` en `config.h`.
-- [ ] **E03**: que el contacto de pulsos del disco está cerrado en reposo (si no, `DIAL_OPEN_LEVEL`).
-- [ ] **E05 / E06**: cómo llega el audio al auricular (el software asume «salida de audio del PC») y cómo se conecta la cámara de cinta (el software asume una cámara que TouchDesigner ve como Video Device In).
-- [ ] Cualquier otra nota de E01, E03, E05 o E06 que cambie un valor de `config.h`.
+| Supuesto | Lámina | Resultado |
+|---|---|---|
+| Piezos PZ1 a PZ4 en A0 a A3 | E03, E06 (asignación de pines) | ✔ coincide. PZ1 = pared superior, PZ2 = derecha, PZ3 = inferior, PZ4 = izquierda (E05). |
+| S1 colgador en D2 y S2 disco en D3, `INPUT_PULLUP`, el otro borne a GND | E03, E06 | ✔ coincide. No llevan resistencia externa. |
+| LED en D13, serie a 115200 por USB (W08) | E03, E06, E01 | ✔ coincide. |
+| El contacto de pulsos del disco está **cerrado en reposo** y el 0 son 10 pulsos | E03 (S2 dibujado normalmente cerrado), E05 nota 4 | ✔ coincide: «P1 P2 cerrados en reposo, se abren diez veces al marcar el 0». |
+| Los contactos N1/N2 del disco no se usan | E05 detalle 4 | ✔ quedan «libres» → el fin de dígito se detecta por tiempo (300 ms). |
+| Los piezos entran por una fuente de alta impedancia | E03 (R1 a R4 de 1 MΩ y zener de 5,1 V a GND) | ✔ por eso la lectura de descarte del ADC (`ADC_DUMMY_READ`). Es inferencia mía que el zener recorta los picos negativos (≈ −0,7 V) y solo se ven los positivos: confírmalo con la lectura cruda (`RAW,1`). |
+| La cámara de cinta llega a TouchDesigner como un dispositivo de video | E01, E06 | ✔ CAM1 (salida AV, W10) → capturadora U3 (compuesto a USB, W11) → PC1: es un *Video Device In*. |
+| Salida de 640 × 480 (4:3) al televisor | E01, E06 (W12 «video 640 × 480», W14 «NTSC») | ✔ PC1 → HDMI → conversor U4 (HDMI a AV) → RCA al televisor. La guía de TouchDesigner decía «compuesto/VGA»: corregido. |
+| El audio sale por la salida de audio del PC | E04, E06 (W07, minijack TRS 3,5 mm) | ✔, **con una consecuencia nueva**: el auricular solo recibe el **canal izquierdo** (E04 nota 4: «el canal derecho no se usa»; en la opción A va T y S directo, en la B el amplificador solo usa L). Si un corto tiene el sonido repartido entre canales, parte no se oirá: ver `touchdesigner/GUIA_RED_NODOS.md` §7. |
+| Polaridad del colgador (`HOOK_UP_LEVEL = LOW`: contacto cerrado a GND = descolgado) | E03 nota 3, E05 nota 4 | ✘ **los planos no la fijan.** La nota 3 de E03 dice «si el colgador lee al revés, se cambia en el programa», y E05 solo dice que H1 y H2 «cambian al levantar y colgar». E03 dibuja S1 con el símbolo de contacto abierto; si ese es el dibujo con el teléfono colgado, `LOW` = descolgado es lo correcto, pero el plano no lo dice. **Se resuelve en obra** (abajo). |
+
+**Por comprobar en obra (nada de esto se puede saber desde el papel):**
+
+1. **Polaridad del colgador.** Con el Arduino conectado y un monitor serial: tras `READY` llega `UP` o `DOWN`
+   según cómo esté el teléfono. Si con el auricular **colgado** llega `UP`, cambia `HOOK_UP_LEVEL` a `HIGH`
+   en `config.h`. Antes, mide los pares H1 H2 con multímetro (E00 nota 8: los colores internos cambian según
+   la marca).
+2. **Umbral de golpe** (`THR`) con los piezos pegados al televisor real (E05): usa `RAW,1` y `SAVE`.
+3. **Audio:** el volumen y el canal izquierdo (E04 nota 4: empezar con RV1 al mínimo).
+4. **Overscan** del tubo con la señal NTSC del conversor.
+
+**Lo que los planos no definen** y yo decidí: el efecto del disco (por eso `on_dial` está vacío), qué
+pasa con el audio y el video en el último golpe, y los números `HITS_TO_CAMERA` y `HITS_TO_FINAL`
+(P01 dice «en un golpe» y «último golpe» sin contar). Ver §8.
 
 ## 8. Decisiones que tomé en el lado de TouchDesigner
 

@@ -122,7 +122,7 @@ termina, y al terminar la imagen **se queda en el último fotograma** (justo lo 
 ### 4.2 Cámara: `cam_in` → `cam_fit`
 
 * `cam_in` (**Video Device In TOP**): *Device* = tu webcam (en la instalación, la capturadora
-  de la cámara de cinta). *Active* (`active`) lo maneja el script (se enciende solo al entrar la
+  USB U3, a la que llega la cámara de cinta por RCA: E01, W10/W11). *Active* (`active`) lo maneja el script (se enciende solo al entrar la
   cámara; ponlo en Off).
 * `cam_fit` (**Fit TOP**), entrada: `cam_in`. *Output Resolution* = Custom, **640 × 480**;
   *Fit* = Fill ⚠ verifica el nombre.
@@ -180,8 +180,8 @@ si ves el orden invertido, intercambia las entradas.
 | `out` | **Null TOP** | in0 = `over_bg`. **Debe ser 640 × 480** (4:3). |
 
 Salida al televisor: un **Window COMP** con **Window Operator** (`winop`) apuntando a `out`,
-tamaño 640 × 480, sin bordes, en el monitor que va al televisor de tubo (por el conversor a
-video compuesto/VGA). Ajusta el overscan del tubo con un *Transform TOP* si recorta los bordes.
+tamaño 640 × 480, sin bordes, en la salida HDMI que va al conversor U4 (HDMI a AV) y de ahí, por RCA, a la entrada AV
+del televisor de tubo (planos E01/E06: W12 y W14, 640 × 480, NTSC). Ajusta el overscan del tubo con un *Transform TOP* si recorta los bordes.
 
 ## 7. Audio
 
@@ -195,7 +195,9 @@ El audio de cada corto sale por la **salida de audio del PC**, que va al auricul
 * **Si tu versión no reproduce el audio de un `.mp4`**: usa el **Audio Movie CHOP** con el mismo
   nombre `audio_in` (mismos parámetros `file`/`play`), o extrae el audio con
   `tools/extract_audio.sh` y pon `AUDIO_EXTENSION = '.wav'` en `papa_config`.
-* **Mono:** el auricular es un solo altavoz. Si solo suena por un canal, lo más fiable es
+* **Mono, y por qué importa:** el auricular es un solo altavoz y **solo recibe el canal
+  izquierdo** del minijack (plano E04 nota 4: «el canal derecho no se usa»). Un corto con el
+  sonido repartido entre los dos canales perdería lo que vaya a la derecha. Lo más fiable es
   activar «audio mono» en el sistema (Windows: *Accesibilidad → Audio → Audio mono*; macOS:
   *Accesibilidad → Audio → Reproducir audio estéreo como mono*). `make_test_shorts.sh` ya
   genera audio mono.
