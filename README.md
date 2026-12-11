@@ -168,6 +168,10 @@ python3 touchdesigner/tools/headless.py                 # terminal 3: imprime lo
 | 3 s sin `HB` | Arduino «desconectado»: reinicia a IDLE y reintenta abrir el puerto cada 2 s. |
 | `DIAL,d` | Se registra en el log y llama a `on_dial(d)` (vacío: el efecto del disco no está definido). |
 
+Los detalles que el pedido dejaba abiertos (qué pasa con el audio en la inscripción, si el último
+golpe cambia de corto, qué hace un reinicio con el teléfono aún descolgado…) están decididos y
+explicados en [`docs/protocol.md` §8](docs/protocol.md).
+
 ## Pruebas
 
 ```bash

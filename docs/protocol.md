@@ -91,8 +91,10 @@ Cada vuelta del `loop()` lee los cuatro canales (con una lectura de descarte
 antes de cada uno, porque la fuente de 1 MΩ es de impedancia muy alta para el
 ADC del Uno; ver `ADC_DUMMY_READ` en `firmware/include/config.h`).
 
-1. **Línea base** por canal: media móvil exponencial lenta (≈ 256 muestras) que
-   solo se actualiza mientras el canal está en reposo.
+1. **Línea base** por canal: media móvil exponencial lenta (≈ 256 vueltas del `loop()`).
+   Se actualiza mientras el detector está en reposo y ningún canal supera el umbral;
+   se congela durante la ventana y el tiempo muerto, para que un golpe no la arrastre,
+   pero una deriva lenta sí la sigue.
 2. **Señal** = `lectura − línea base` (nunca negativa).
 3. Cuando **algún** canal supera `THR` se abre una ventana de `WIN` ms. En ella
    se guarda el pico de cada canal.
@@ -101,8 +103,9 @@ ADC del Uno; ver `ADC_DUMMY_READ` en `firmware/include/config.h`).
 5. **Tiempo muerto**: `LOCK` ms contados desde que se emite el `HIT`. Durante
    ese tiempo se ignora todo y la línea base no se toca (el piezo sigue
    «sonando»).
-6. Después se reinicia la línea base y el detector se rearma solo cuando todos
-   los canales vuelven a quedar bajo el umbral.
+6. Pasado el tiempo muerto, la línea base vuelve a seguir la señal (así un desfase
+   permanente se absorbe y el detector no se queda bloqueado) y el detector se
+   rearma solo cuando todos los canales quedan bajo el umbral.
 
 ### 5.2 Modo crudo
 
@@ -167,7 +170,62 @@ contrasta con los planos:
 - [ ] **E05 / E06**: cómo llega el audio al auricular (el software asume «salida de audio del PC») y cómo se conecta la cámara de cinta (el software asume una cámara que TouchDesigner ve como Video Device In).
 - [ ] Cualquier otra nota de E01, E03, E05 o E06 que cambie un valor de `config.h`.
 
-## 8. Ejemplo de sesión
+## 8. Decisiones que tomé en el lado de TouchDesigner
+
+El pedido deja varios detalles abiertos. Esto es lo que hace el software; casi todo se cambia
+en `touchdesigner/scripts/papa_config.py` o en una función de `papa_machine.py`.
+
+**Recorrido**
+
+- El golpe número `HITS_TO_CAMERA + HITS_TO_FINAL` (el 4.º con 2 y 2) **no arranca otro corto**:
+  muestra la inscripción sobre la imagen que ya está. Los golpes anteriores, incluido el que
+  activa la cámara, sí cambian de corto.
+- Al aparecer la inscripción **el audio del corto se corta** para que la pregunta caiga en
+  silencio (`FINAL_MUTE_AUDIO = False` lo deja sonar). El video y la cámara siguen.
+- Con la inscripción en pantalla **los golpes se ignoran** y, si el corto termina, **no vuelve
+  el letrero GOLPEA LA TV**.
+- Cuando un corto termina, la máquina solo congela el **corto** (`freeze_short`); la cámara es
+  independiente y, si ya había entrado, sigue activa.
+- Tras un reinicio automático a IDLE (por inactividad o por fin de la inscripción) con el
+  teléfono **todavía descolgado**, la pantalla queda en negro hasta que el visitante cuelgue y
+  vuelva a descolgar: el Arduino solo manda `UP` cuando el colgador cambia, y IDLE se define
+  como «teléfono colgado».
+- Un `UP` con una sesión en curso se ignora. Un golpe en IDLE se ignora.
+- «El mismo corto dos veces seguidas» se evita también **entre sesiones** (el último corto se
+  recuerda aunque se cuelgue). Con un solo corto en la carpeta se repite en vez de fallar.
+- Si no hay cortos en la carpeta, se registra un error y la experiencia sigue (sin imagen)
+  hasta la inscripción, para que se note qué falta.
+
+**Cortos**
+
+- El fin del corto se decide por su **duración**, leída del propio MP4/MOV (átomo `mvhd`).
+  Si no se puede leer, se usan `DEFAULT_SHORT_SECONDS` (20 s) y se avisa en el log.
+- La imagen avanza con el reloj (`Movie File In TOP` en *Specify Index*), no con la línea de
+  tiempo del proyecto; así «terminar» es exacto y la imagen se queda en el último fotograma.
+
+**Conexión**
+
+- Cuenta como «llegó HB» solo `HB` y `READY` (este último llega antes que el primer `HB`).
+- Al conectar, TD manda un `GET` para dejar la configuración del Arduino en el log.
+- `READY` en mitad de una sesión (el Arduino se reinició) reinicia a IDLE.
+- Reintentar abrir el puerto son dos pasos: cerrar y, 0,2 s después, abrir. **Es una
+  suposición mía (sin probar en TD)** de que el Serial DAT necesita ver el cierre antes de la
+  apertura. Los reintentos se agendan sobre el calendario (cada `RECONNECT_S`), sin acumular
+  retraso.
+- Tras una desconexión la máquina queda en IDLE. Si el Arduino se reinicia, manda `READY` y
+  unos 50 ms después informa el estado del colgador (`UP` o `DOWN`), así que el teléfono
+  descolgado se recupera solo. Si la conexión vuelve **solo con `HB`** (sin `READY`), no hay
+  forma de preguntar el estado del colgador: la sesión empieza en el siguiente `UP`.
+
+**Imagen**
+
+- El datamoshing es una **aproximación**: un búfer de *feedback* con la imagen de la cámara,
+  arrastrado con *Displace* por el flujo óptico (*Optical Flow*) del corto, y refrescado un
+  poco en cada fotograma (`INJECT_AMOUNT`). Al entrar la cámara se inyecta limpia durante
+  `INJECT_PULSE_FRAMES` fotogramas (el «fotograma clave») y un fundido de `MOSH_FADE_S`
+  revela el resultado. Ver `touchdesigner/GUIA_RED_NODOS.md` §4.3.
+
+## 9. Ejemplo de sesión
 
 ```
 Arduino → TD   READY
