@@ -16,7 +16,7 @@ Teclas (sin pulsar Enter):
     c         colgar el teléfono (DOWN)
     m<dígito> marcar un dígito: pulsa m y luego 0 a 9 (DIAL)
     a         activar o desactivar el modo auto (sesión completa en bucle)
-    x         simular que se desconecta el Arduino (deja de enviar todo, HB incluido)
+    x         desenchufar / enchufar el Arduino (desenchufado no envía nada, ni HB)
     r         reiniciar el Arduino (READY otra vez, recarga lo guardado con SAVE)
     v         ver u ocultar HB y RAW en pantalla
     ?         ayuda
@@ -151,7 +151,12 @@ class ArduinoSim:
         self._send("READY")
 
     def set_unplugged(self, value: bool) -> None:
+        """Desenchufar o volver a enchufar el USB. Al enchufarlo, un Uno real se reinicia
+        (arranca de cero y manda READY), así que aquí también."""
+        was = self.unplugged
         self.unplugged = value
+        if was and not value:
+            self.boot()
 
     # -- eventos físicos ------------------------------------------------------------
     def pick_up(self) -> bool:
@@ -452,7 +457,7 @@ class Controller:
         elif key == "x":
             sim.set_unplugged(not sim.unplugged)
             say("Arduino DESCONECTADO (no envía nada)" if sim.unplugged
-                else "Arduino conectado otra vez")
+                else "Arduino enchufado otra vez: se reinicia y manda READY")
         elif key == "r":
             say("reinicio del Arduino")
             sim.boot()

@@ -202,8 +202,10 @@ def test_unplugged_sends_nothing_and_reconnect_restarts_with_ready(rig):
     sim.hit(1, 500)
     clock.advance(5.0, sim)
     assert out == []
-    sim.boot()
+    sim.set_unplugged(False)       # al enchufarlo, el Uno arranca de nuevo
     assert out == ["READY"]
+    clock.advance(0.1, sim)
+    assert out == ["READY", "UP"]  # y vuelve a informar el estado del colgador
 
 
 def test_line_assembler_basic():

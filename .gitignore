@@ -8,6 +8,7 @@ __pycache__/
 .venv/
 # Medios generados (se regeneran con tools/make_test_shorts.sh)
 media/shorts/*.mp4
+media/shorts/*.wav
 # TouchDesigner
 Backup/
 *.toe.*
