@@ -1,0 +1,13 @@
+# PlatformIO
+.pio/
+.vscode/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# Medios generados (se regeneran con tools/make_test_shorts.sh)
+media/shorts/*.mp4
+# TouchDesigner
+Backup/
+*.toe.*
