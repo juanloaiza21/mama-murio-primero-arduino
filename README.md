@@ -178,7 +178,13 @@ explicados en [`docs/protocol.md` §8](docs/protocol.md).
 pip install -r requirements-dev.txt
 python3 -m pytest simulator/tests touchdesigner/tests     # Python: simulador, máquina, adaptador, integración
 cd firmware && pio test -e native                         # C++: lógica pura del firmware
+cd firmware && pio run                                    # compila el .elf que usan las pruebas de simavr
 ```
+
+Las pruebas de `test_firmware_simavr.py` ejecutan el **firmware real** en un ATmega328P emulado
+([simavr](https://github.com/buserror/simavr)). Necesitan `gcc` y simavr (en Ubuntu:
+`apt install simavr libsimavr-dev libelf-dev`) y el `.elf` de `pio run`; si falta algo, se omiten
+diciendo el motivo (`PAPA_FIRMWARE_ELF=/ruta/firmware.elf` para usar otro binario).
 
 | Qué | Dónde | Cuántas |
 |---|---|---|
@@ -190,6 +196,7 @@ cd firmware && pio test -e native                         # C++: lógica pura de
 | Medios: duración leída del MP4 | `touchdesigner/tests/test_media.py` | 16 |
 | Adaptador contra un TouchDesigner simulado (`fake_td.py`) | `touchdesigner/tests/test_papa_io.py` | 22 |
 | **Máquina real + simulador real** por un par de puertos virtuales | `touchdesigner/tests/test_headless_integration.py` | 2 |
+| **El `.elf` real en un ATmega328P emulado** (simavr): golpes por el ADC, colgador y disco por D2/D3, comandos por la UART, EEPROM, LED | `simulator/tests/test_firmware_simavr.py` (arnés en C: `simavr_harness.c`) | 29 |
 
 Las pruebas de socat se omiten solas si no hay `socat` (y en Windows).
 
@@ -200,6 +207,7 @@ El contraste con los planos está en [`docs/protocol.md`](docs/protocol.md) §7.
 | | Estado |
 |---|---|
 | Lógica pura del firmware | ✔ `pio test -e native`: 73 pruebas, 73 correctas |
+| **Firmware real ejecutándose** | ✔ el `.elf` de `pio run` corre en simavr (ATmega328P a 16 MHz) y se comprueba con señales en A0 a A3, D2 y D3 y comandos por la UART: arranque (`READY`, estado del colgador, `HB` cada segundo), golpes (sensor, fuerza, ventana, tiempo muerto, umbral, LED), colgador con rebotes, disco (1 a 9 y 0 = 10 pulsos, ignorado con el teléfono colgado), comandos y errores, `RAW`, y que `SAVE` sobrevive a un reinicio. Se rompió el firmware a propósito de 4 maneras y las pruebas lo detectaron. **Límite:** simavr emula el micro, no la electrónica: no dice nada del ruido real de los piezos, de los rebotes reales de los contactos, de los cables ni de la placa. |
 | Firmware compila para el ATmega328P | ✔ `pio run -e uno`: 6792 B de flash (21,1 %), 456 B de RAM (22,3 %); las 4 advertencias son del núcleo Arduino, ninguna de este código. (Antes también con `avr-gcc 7.3.0` suelto: 7684 B / 469 B, otra versión del compilador.) |
 | Simulador y protocolo | ✔ probados (incluida la conformidad con el firmware) |
 | Máquina de estados y adaptador | ✔ probados con relojes y TouchDesigner simulados |
