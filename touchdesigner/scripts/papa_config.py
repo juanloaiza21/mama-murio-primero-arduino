@@ -52,7 +52,7 @@ FINAL_TEXT = '¿Quién serías ahora si hubieras muerto hace 10 años?'
 # Imagen y audio
 # ---------------------------------------------------------------------------
 FINAL_MUTE_AUDIO = True    # al aparecer la inscripción, el audio del corto se corta
-                           # (decisión mía: la pregunta cae en silencio). False = sigue sonando.
+                           # (la pregunta cae en silencio; confirmado 12/12/2026). False = sigue.
 SHOW_FADE_S = 0.25         # fundido de entrada desde el negro al empezar un corto
 HINT_FADE_S = 0.30         # fundido del letrero GOLPEA LA TV
 FINAL_FADE_S = 1.50        # fundido de la inscripción final

@@ -202,6 +202,7 @@ en `touchdesigner/scripts/papa_config.py` o en una función de `papa_machine.py`
   activa la cámara, sí cambian de corto.
 - Al aparecer la inscripción **el audio del corto se corta** para que la pregunta caiga en
   silencio (`FINAL_MUTE_AUDIO = False` lo deja sonar). El video y la cámara siguen.
+  **Confirmado por el autor del proyecto (12/12/2026): se corta.**
 - Con la inscripción en pantalla **los golpes se ignoran** y, si el corto termina, **no vuelve
   el letrero GOLPEA LA TV**.
 - Cuando un corto termina, la máquina solo congela el **corto** (`freeze_short`); la cámara es
