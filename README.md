@@ -19,6 +19,10 @@ El Arduino **solo manda eventos** (golpes, colgador, disco). **TouchDesigner dec
 
 ```
 docs/protocol.md              El protocolo serial (el contrato entre las tres partes) y lo que se asumió
+docs/planos.pdf               Planos de la instalación física (P01, E00 a E06)
+docs/simulacion.pdf           Láminas de la simulación (S01, S02): qué reemplaza a qué
+                              (se dibujan con tools/make_plano_simulacion.py)
+player/                       Reproductor en Python (alternativa a TouchDesigner) y Arduino emulado
 firmware/                     Arduino Uno, PlatformIO
   include/config.h              pines, polaridades y tiempos
   src/main.cpp                  solo hardware: pines, Serial, EEPROM, millis()
