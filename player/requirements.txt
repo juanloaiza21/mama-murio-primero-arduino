@@ -1,0 +1,4 @@
+numpy>=1.26
+opencv-python>=4.9
+pygame>=2.5
+pyserial>=3.5

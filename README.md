@@ -163,6 +163,39 @@ python3 simulator/papa_sim.py --auto                    # terminal 2
 python3 touchdesigner/tools/headless.py                 # terminal 3: imprime lo que haría TouchDesigner
 ```
 
+## 4. Reproductor en Python (sin TouchDesigner)
+
+`player/` hace lo mismo que la red de TouchDesigner, gratis y sin cuenta, con OpenCV y pygame.
+**Usa los mismos archivos** `papa_machine`, `papa_config`, `papa_media`, los mismos cortos y el
+mismo protocolo, así que se puede pasar de uno a otro; `player/tests/test_player_td_compat.py`
+vigila que los dos adaptadores sigan cubriendo las mismas órdenes. Los números que se ajusten en
+`papa_config` (golpes, tiempos, textos, datamoshing) valen para ambos; solo `PLAYER_FPS` y
+`PLAYER_FLOW_GAIN` son propios del reproductor.
+
+Necesita `pip install -r player/requirements.txt` y **ffmpeg** en el PATH (para el audio).
+
+```powershell
+python player/papa_player.py --teclado --camara prueba --pantalla 1     # sin Arduino ni cámara
+python player/papa_player.py --port COM3 --pantalla 1 --completa        # instalación
+```
+
+Teclas con `--teclado`: `u` descuelga, `c` cuelga, `1` a `4` golpes, `m` y un dígito marca, `Esc` sale.
+
+| Opción | Para qué |
+|---|---|
+| `--port` | `COM3` (Arduino) o `socket://127.0.0.1:7777` (simulador con `tools/tcp_pair.py`) |
+| `--camara` | número del dispositivo de video (por omisión `0`), `prueba` (imagen sintética) o `no` |
+| `--pantalla`, `--completa` | monitor de salida y pantalla completa (imagen 640×480, 4:3) |
+| `--audio`, `--listar-audio` | salida que va al auricular |
+| `--ambos-canales` | por omisión el audio va **solo al canal izquierdo** (E04 nota 4) |
+| `--capturas DIR` | guarda una imagen tras cada cambio de estado |
+
+El datamoshing es, igual que en TouchDesigner, una aproximación (flujo óptico + arrastre); no se
+verá idéntico en los dos.
+
+En Windows, `tools/make_test_shorts.sh` (Git Bash) no encuentra la fuente y una ruta con `C:`
+rompe el filtro de ffmpeg: copia una fuente a la raíz y usa `FONT=arial.ttf`.
+
 ## Cómo se recorre la experiencia
 
 | Estado | Qué pasa |
@@ -185,7 +218,7 @@ explicados en [`docs/protocol.md` §8](docs/protocol.md).
 
 ```bash
 pip install -r requirements-dev.txt
-python3 -m pytest simulator/tests touchdesigner/tests     # Python: simulador, máquina, adaptador, integración
+python3 -m pytest simulator/tests touchdesigner/tests player/tests   # Python: simulador, máquina, adaptadores, integración
 cd firmware && pio test -e native                         # C++: lógica pura del firmware
 cd firmware && pio run                                    # compila el .elf que usan las pruebas de simavr
 ```
@@ -224,6 +257,7 @@ El contraste con los planos está en [`docs/protocol.md`](docs/protocol.md) §7.
 | **Puesta en marcha en Windows, SIN Arduino** (2026-12-11) | ✔ `pio test -e native`: 73/73. ✔ `pio run`: compila (6792 B flash, 456 B RAM). ✔ Python: 177 correctas, 32 omitidas (29 de simavr por falta de cabeceras y 3 de socat, ninguno disponible en Windows). ✔ Sesión completa con el simulador y la máquina real de `headless.py` por `tools/tcp_pair.py` (UP, 4 golpes, cámara en el 2.º, inscripción y audio cortado en el 4.º, DIAL, DOWN, desconexión por falta de HB). ✔ Cortos de prueba generados con ffmpeg. ✔ Corregido: `headless.py` trataba cada lectura del puerto como una línea completa (con un puerto real podía partir mensajes); ahora junta los trozos. ✘ El **Arduino real no se tuvo**: `pio run -t upload`, polaridad del colgador, disco y umbrales de piezos siguen sin comprobar; `HOOK_UP_LEVEL` y `THR/LOCK/WIN` quedan con los valores por omisión. |
 | **Firmware real en simavr (Windows)** | ✔ simavr compilado con MSYS2 (`PAPA_SIMAVR_INCLUDE` / `PAPA_SIMAVR_LIBDIR` apuntan a él): las 29 pruebas de `test_firmware_simavr.py` pasan; total Python 206 correctas y 3 omitidas (socat, que no existe en Windows). Se corrigió el arnés: el `avr_reset()` de simavr reciente pone el contador de ciclos en 0. |
 | TouchDesigner 2025.33550 en esta máquina | ✘ **Instalado pero sin activar** (Key Manager: «No key installed»); no deja usarlo y la prueba automática no llegó a escribir nada. `touchdesigner/tools/build_network.py`, `td_selftest.py` y `run_td_selftest.ps1` (arman la red y recorren una sesión sin clics) están escritos pero **nunca se ejecutaron con éxito**. |
+| Reproductor en Python (`player/`) | ✔ probado en Windows **sin ventana ni sonido**: máquina real + imagen con reloj falso, sesión completa contra el simulador por `tcp_pair.py` (incluye desenchufar y reconectar), capturas revisadas de cada estado, audio decodificado solo en el canal izquierdo, render ≈ 15 ms por fotograma con datamoshing. ✘ Sin probar: la ventana en un monitor real y a pantalla completa, el audio audible y el auricular, una cámara o capturadora real, un Arduino real y el aspecto del datamoshing con los cortos definitivos. |
 | **Red de nodos de TouchDesigner** | ✘ **nada probado en un TouchDesigner real** (ni el `.toe`, ni los nombres de parámetros, ni el datamoshing, ni el audio) |
 | **Hardware real** | ✘ ni piezos, ni colgador, ni disco, ni el audio al auricular, ni la cámara de cinta, ni el televisor |
 | `docs/planos.pdf` | ✔ leído y contrastado (pines, disco, piezos, cámara, video, audio). ✘ La polaridad del colgador no aparece en los planos: se comprueba en obra. |

@@ -68,6 +68,10 @@ INJECT_AMOUNT = 0.03
 # Cubre el arranque de la cámara, que tarda unos fotogramas en dar imagen.
 INJECT_PULSE_FRAMES = 6
 
+# Solo para el reproductor en Python (player/papa_player.py); TouchDesigner no los usa.
+PLAYER_FPS = 30            # fotogramas por segundo de la salida
+PLAYER_FLOW_GAIN = 1.0     # cuánto arrastra el movimiento del corto a la cámara (0 = nada)
+
 # ---------------------------------------------------------------------------
 # Registro
 # ---------------------------------------------------------------------------
