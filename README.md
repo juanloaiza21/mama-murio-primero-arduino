@@ -175,11 +175,36 @@ vigila que los dos adaptadores sigan cubriendo las mismas órdenes. Los números
 Necesita `pip install -r player/requirements.txt` y **ffmpeg** en el PATH (para el audio).
 
 ```powershell
-python player/papa_player.py --teclado --camara prueba --pantalla 1     # sin Arduino ni cámara
-python player/papa_player.py --port COM3 --pantalla 1 --completa        # instalación
+python player/papa_player.py --arduino-emulado --camara prueba --pantalla 1   # firmware real emulado
+python player/papa_player.py --teclado --camara prueba --pantalla 1           # solo la lógica
+python player/papa_player.py --port COM3 --pantalla 1 --completa              # instalación
 ```
 
-Teclas con `--teclado`: `u` descuelga, `c` cuelga, `1` a `4` golpes, `m` y un dígito marca, `Esc` sale.
+Teclas: `u` descuelga, `c` cuelga, `1` a `4` golpes, `m` y un dígito marca, `x` desenchufa o
+enchufa el USB (solo emulado), `Esc` sale.
+
+### Arduino emulado (sin placa)
+
+Con `--arduino-emulado` corre el **mismo `firmware.elf` que se cargaría en el Uno**, en un
+ATmega328P emulado por [simavr](https://github.com/buserror/simavr) en tiempo real
+(`simulator/papa_avr.c`). Las teclas no mandan mensajes: **mueven los pines** (nivel en D2,
+pulsos en D3, picos de tensión en A0 a A3), y el reproductor lee su puerto serial igual que el
+de la placa. A la derecha de la imagen se ve el monitor serial. Lo que no emula: ruido y
+respuesta real de los piezos, rebotes de los contactos, cables; la polaridad del colgador se
+toma de `HOOK_UP_LEVEL` y **sigue sin comprobarse en la obra**.
+
+Necesita `pio run` (en `firmware/`), un `gcc` y simavr. Linux: `apt install simavr
+libsimavr-dev libelf-dev`. Windows, con [MSYS2](https://www.msys2.org/), en la terminal UCRT64:
+
+```bash
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-libelf mingw-w64-ucrt-x86_64-pkgconf git make
+mkdir -p ~/build && cd ~/build && git clone https://github.com/buserror/simavr.git
+make -C simavr/simavr RELEASE=1
+```
+
+El reproductor lo encuentra solo en `C:\msys64\home\<usuario>\build\simavr` y compila el
+emulador la primera vez (en `player/build/`). En otra ubicación, define `PAPA_SIMAVR_INCLUDE`
+y `PAPA_SIMAVR_LIBDIR`.
 
 | Opción | Para qué |
 |---|---|
@@ -258,6 +283,7 @@ El contraste con los planos está en [`docs/protocol.md`](docs/protocol.md) §7.
 | **Firmware real en simavr (Windows)** | ✔ simavr compilado con MSYS2 (`PAPA_SIMAVR_INCLUDE` / `PAPA_SIMAVR_LIBDIR` apuntan a él): las 29 pruebas de `test_firmware_simavr.py` pasan; total Python 206 correctas y 3 omitidas (socat, que no existe en Windows). Se corrigió el arnés: el `avr_reset()` de simavr reciente pone el contador de ciclos en 0. |
 | TouchDesigner 2025.33550 en esta máquina | ✘ **Instalado pero sin activar** (Key Manager: «No key installed»); no deja usarlo y la prueba automática no llegó a escribir nada. `touchdesigner/tools/build_network.py`, `td_selftest.py` y `run_td_selftest.ps1` (arman la red y recorren una sesión sin clics) están escritos pero **nunca se ejecutaron con éxito**. |
 | Reproductor en Python (`player/`) | ✔ probado en Windows **sin ventana ni sonido**: máquina real + imagen con reloj falso, sesión completa contra el simulador por `tcp_pair.py` (incluye desenchufar y reconectar), capturas revisadas de cada estado, audio decodificado solo en el canal izquierdo, render ≈ 15 ms por fotograma con datamoshing. ✘ Sin probar: la ventana en un monitor real y a pantalla completa, el audio audible y el auricular, una cámara o capturadora real, un Arduino real y el aspecto del datamoshing con los cortos definitivos. |
+| Arduino **emulado** en tiempo real (`--arduino-emulado`) | ✔ el `firmware.elf` real en simavr responde a las señales en los pines (arranque, colgador, golpes, disco 1 a 10 pulsos, comandos, desenchufar y reconectar) y el reproductor completa una sesión contra él (`player/tests/test_player_avr.py`). ✘ Es el micro emulado, no la electrónica ni la placa. |
 | **Red de nodos de TouchDesigner** | ✘ **nada probado en un TouchDesigner real** (ni el `.toe`, ni los nombres de parámetros, ni el datamoshing, ni el audio) |
 | **Hardware real** | ✘ ni piezos, ni colgador, ni disco, ni el audio al auricular, ni la cámara de cinta, ni el televisor |
 | `docs/planos.pdf` | ✔ leído y contrastado (pines, disco, piezos, cámara, video, audio). ✘ La polaridad del colgador no aparece en los planos: se comprueba en obra. |

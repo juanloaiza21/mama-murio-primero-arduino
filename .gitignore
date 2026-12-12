@@ -9,6 +9,8 @@ __pycache__/
 # Medios generados (se regeneran con tools/make_test_shorts.sh)
 media/shorts/*.mp4
 media/shorts/*.wav
+# Emulador del Arduino compilado
+player/build/
 # TouchDesigner
 Backup/
 *.toe.*
