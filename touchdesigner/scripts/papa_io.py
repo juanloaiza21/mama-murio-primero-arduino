@@ -41,7 +41,7 @@ def _media():
 REQUIRED = [
     ('serial1',      ('active',),          'Serial DAT'),
     ('movie',        ('file', 'index'),    'Movie File In TOP (Play Mode = Specify Index, Index Unit = Seconds)'),
-    ('audio_in',     ('file', 'play'),     'Audio Movie CHOP o Audio File In CHOP'),
+    ('audio_in',     ('file', 'play'),     'Audio File In CHOP'),
     ('cam_in',       ('active',),          'Video Device In TOP'),
     ('feedback',     (),                   'Feedback TOP'),
     ('inject_cross', ('cross',),           'Cross TOP'),
@@ -225,7 +225,9 @@ class TDIO(_machine().NullIO):
             _warn('no existe el operador «serial1»')
             return
         try:
-            s.send(line + '\n')
+            # Sin `terminator`, send() añade un byte nulo al final: el firmware lo guarda como
+            # comienzo de la línea siguiente y desde ahí ignora todos los comandos.
+            s.send(line, terminator='\n')
         except Exception as exc:
             _warn('no pude enviar %r por el puerto serial (%s)' % (line, exc))
 

@@ -237,6 +237,14 @@ def test_send_helper_appends_newline(net):
     assert net.op('serial1').sent[-1] == 'THR,80\n'
 
 
+def test_commands_never_carry_a_null_byte(net):
+    """El send() de TouchDesigner añade un nulo si no se le da terminador, y con ese nulo el
+    firmware ignora en silencio todos los comandos siguientes."""
+    for command in ('THR,80', 'SAVE', 'RAW,1'):
+        net.io.send(command)
+    assert not any('\0' in text for text in net.op('serial1').sent)
+
+
 def test_fake_hb_keeps_the_machine_connected_without_an_arduino(net):
     net.io.fake_hb(True)
     net.io.sim('READY', 'UP')

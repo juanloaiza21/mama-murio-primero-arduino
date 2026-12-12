@@ -3,10 +3,13 @@
 > **Léeme primero.** Esta guía se escribió **sin poder abrir TouchDesigner**: ni el
 > `.toe` ni la red de nodos se han probado en un TouchDesigner real. Lo que sí está
 > probado (en el PC, con Python) es la máquina de estados, el adaptador y el
-> intercambio con el simulador. Los nombres de operadores y parámetros de abajo son
-> los que conozco de la documentación de TouchDesigner; si en tu versión alguno se
-> llama distinto, **`selfcheck()` te dice exactamente cuál** (paso 9). Donde dudo, lo
-> marco con **⚠ verifica**.
+> intercambio con el simulador. Los nombres de parámetros y los valores de menú se
+> **contrastaron el 12/12/2026 con la documentación oficial** (docs.derivative.ca); entre
+> paréntesis va el nombre interno. Eso no prueba que la red funcione: **`selfcheck()`**
+> (paso 9) comprueba tu versión, y lo marcado con **⚠ verifica** solo se ve ejecutándola.
+>
+> **Requisito para el datamoshing:** el *Optical Flow TOP* solo funciona en **Windows con
+> una GPU Nvidia de la serie 3000 o superior**. Sin ella, mira la sección 4.3.
 
 ## 0. Antes de empezar
 
@@ -76,11 +79,11 @@ nombres deben ser **exactamente** estos:
 Cómo: clic derecho en el fondo de la red → *Add Operator → DAT → Text* (o *Execute*);
 renómbralo (doble clic en el nombre); doble clic en el DAT para abrir el editor y pega el
 código. *Alternativa que evita copiar y pegar:* en cada Text DAT pon el parámetro **File**
-con la ruta del `.py` y activa **Sync to File** ⚠ verifica el nombre; así editas el archivo
+(`file`) con la ruta del `.py` y activa **Sync to File** (`syncfile`); así editas el archivo
 en el repositorio y el DAT se actualiza.
 
-**`main_execute`** (Execute DAT): activa **Frame Start** (`framestart`). Start y Create pueden
-quedar activos.
+**`main_execute`** (Execute DAT): activa **Frame Start** (`framestart`) y **Exit** (`exit`,
+corta el audio al cerrar TouchDesigner). Start y Create pueden quedar activos.
 
 ## 3. Entrada serial: `serial1`
 
@@ -91,9 +94,14 @@ quedar activos.
 | Active (`active`) | On |
 | Port (`port`) | El del Arduino (`COM3`, `/dev/tty.usbmodem…`) o el del simulador (`/tmp/ttyPAPA_TD` con socat; `COM10` con com0com). *Atajo:* pon el puerto en `papa_config` → `SERIAL_PORT` y se aplica solo. |
 | Baud Rate (`baudrate`) | 115200 |
-| Data Bits / Parity / Stop Bits | 8 / None / 1 |
-| Row/Callback Format | **One Per Line** ⚠ verifica el nombre. Cada línea del protocolo termina en `\n`. |
+| Data Bits / Parity / Stop Bits | 8 / None / 1 (`databits`, `parity`, `stopbits`) |
+| Row/Callback Format (`format`) | **One Per Line** (`perline`). Cada línea del protocolo termina en `\n`. |
+| DTR (`dtr`) | **Enable**: al abrir el puerto el Uno se reinicia y manda `READY` ⚠ verifica con la placa. |
 | Callbacks DAT (`callbacks`) | `serial_callbacks` |
+
+> **Si envías algo a mano** con `op('serial1').send(…)`, pon siempre `terminator='\n'`. Sin él,
+> TouchDesigner añade un byte nulo y el firmware **ignora en silencio todos los comandos
+> siguientes**. `papa_io` ya lo hace.
 
 Si en tu versión los mensajes llegan partidos en trozos, pon `SERIAL_MESSAGES_ARE_LINES = False`
 en `papa_config`: el script junta los trozos hasta ver el salto de línea.
@@ -107,8 +115,8 @@ llenando filas con `READY`, `HB`, etc. Si no llega nada, mira «Problemas comune
 
 | Parámetro | Valor |
 |---|---|
-| Play Mode (`playmode`) | **Specify Index** ⚠ verifica |
-| Index Unit (`unit`) | **Seconds** ⚠ verifica (si tu versión no lo tiene, usa Frames y avisa: habría que multiplicar por los fps) |
+| Play Mode (`playmode`) | **Specify Index** (`specify`) |
+| Index Unit (`indexunit`) | **Seconds** (`seconds`) |
 | Index (`index`) | lo maneja el script; déjalo en 0 |
 | File (`file`) | lo maneja el script; puedes poner un corto de prueba para ver imagen |
 | Play (`play`) | Off (el script avanza el tiempo con `index`) |
@@ -125,7 +133,7 @@ termina, y al terminar la imagen **se queda en el último fotograma** (justo lo 
   USB U3, a la que llega la cámara de cinta por RCA: E01, W10/W11). *Active* (`active`) lo maneja el script (se enciende solo al entrar la
   cámara; ponlo en Off).
 * `cam_fit` (**Fit TOP**), entrada: `cam_in`. *Output Resolution* = Custom, **640 × 480**;
-  *Fit* = Fill ⚠ verifica el nombre.
+  *Fit* (`fit`) = Fill (`fill`).
 
 ### 4.3 Datamoshing (aproximación)
 
@@ -141,14 +149,22 @@ fotograma clave: **un cuadro congelado (la cámara) arrastrado por el movimiento
 | `mosh_buf` | **Null TOP** | in0 = `inject_cross`. Es el búfer de feedback. |
 | `mosh_cross` | **Cross TOP** | in0 = `movie`, in1 = `mosh_buf`. **Cross** (`cross`) lo maneja el script: 0 = video limpio, hasta `MOSH_AMOUNT` (0,9) = cámara arrastrada. |
 
-**Ajuste de `disp` (Displace TOP)**, lo más delicado ⚠ verifica los nombres:
+**Ajuste de `disp` (Displace TOP)**, lo más delicado. El *Optical Flow* entrega el movimiento
+**con signo**, en anchos de pantalla por segundo (rojo: hacia la derecha; verde: hacia arriba;
+quieto = 0), y el Displace toma cada píxel del lado hacia el que apunta el valor:
 1. Conecta in0 = `feedback`, in1 = `flow`.
-2. Mira el valor de un píxel de `flow` con el video quieto (clic derecho sobre el pixel → valores
-   RGB). Si ≈ **0** → *Source Midpoint* = 0; si ≈ **0,5** → *Source Midpoint* = 0,5.
-3. *Horizontal Source* = Red, *Vertical Source* = Green.
-4. Sube **Displace Weight** hasta que el arrastre se note sin deshacer la imagen (empieza en
-   0,05 a 0,3).
-5. En `flow`, sube *Threshold*/*Blur* si el arrastre tiembla por ruido de la cámara.
+2. *Source Midpoint* (`midpointx`, `midpointy`) = **0** y **0**.
+3. *Horizontal Source* (`horzsource`) = Red, *Vertical Source* (`vertsource`) = Green.
+4. *Displace Weight* (`displaceweightx`, `displaceweighty`) = **-0,02** y **-0,022**: con ese
+   signo la imagen se arrastra en el sentido del movimiento, y con esa magnitud lo sigue a
+   60 fps. Más negativo, más exagerado. ⚠ verifica a ojo; si se arrastra al revés, cambia el signo.
+5. Si el arrastre tiembla o no aparece, prueba *Quality* y *Gain* (`quality`, `gain`) en `flow`.
+   ⚠ Con cortos de 25 fps en un proyecto de 60 fps hay fotogramas repetidos sin movimiento;
+   si molesta, baja los fps del proyecto o mira *Manual Timing* en `flow`.
+
+**Sin una Nvidia serie 3000 o superior** el *Optical Flow TOP* no funciona. La *Palette* trae un
+componente `opticalFlow` (Tools) que podría sustituirlo ⚠ sin comprobar; o usa el reproductor de
+Python (`player/`), que calcula el flujo en el procesador.
 
 **Cómo se ve:** al entrar la cámara, su imagen se «carga» en el búfer y desde entonces cada
 corto nuevo la arrastra y la deforma con su propio movimiento. `INJECT_AMOUNT` (en `papa_config`)
@@ -158,10 +174,10 @@ derretida. No es un datamoshing de códec real, es una aproximación visual.
 ## 5. Letreros
 
 * `hint_text` (**Text TOP**): *Text* lo escribe el script desde `HINT_TEXT`. Resolución
-  Custom 640 × 480, fuente grande, color blanco, **fondo transparente** (alfa 0 en *Background
-  Color*), alineación centrada.
-* `final_text` (**Text TOP**): igual, con `FINAL_TEXT`. Activa el **ajuste de línea / Word Wrap**
-  ⚠ verifica el nombre, porque la frase es larga, y deja un margen.
+  Custom 640 × 480, fuente grande, color blanco, **fondo transparente** (*Background Alpha*,
+  `bgalpha` = 0), alineación centrada (`alignx`, `aligny`).
+* `final_text` (**Text TOP**): igual, con `FINAL_TEXT`. Activa **Word Wrap** (`wordwrap`),
+  porque la frase es larga, y deja un margen.
 * `hint_level` (**Level TOP**, in0 = `hint_text`) y `final_level` (**Level TOP**, in0 =
   `final_text`): **Opacity** (`opacity`) lo maneja el script (fundidos). Déjalas en 0.
 
@@ -173,14 +189,15 @@ si ves el orden invertido, intercambia las entradas.
 | Operador | Tipo | Entradas |
 |---|---|---|
 | `show_level` | **Level TOP** | in0 = `mosh_cross`. **Opacity** (`opacity`) lo maneja el script: 0 = negro, 1 = imagen. |
-| `bg_black` | **Constant TOP** | Color (0, 0, 0, 1), resolución Custom **640 × 480**. |
+| `bg_black` | **Constant TOP** | Color (`colorr`, `colorg`, `colorb`) 0, 0, 0 y *Alpha* (`alpha`) 1; resolución Custom **640 × 480**. |
 | `over_hint` | **Over TOP** | in0 = `hint_level`, in1 = `show_level` |
 | `over_final` | **Over TOP** | in0 = `final_level`, in1 = `over_hint` |
 | `over_bg` | **Over TOP** | in0 = `over_final`, in1 = `bg_black` |
 | `out` | **Null TOP** | in0 = `over_bg`. **Debe ser 640 × 480** (4:3). |
 
 Salida al televisor: un **Window COMP** con **Window Operator** (`winop`) apuntando a `out`,
-tamaño 640 × 480, sin bordes, en la salida HDMI que va al conversor U4 (HDMI a AV) y de ahí, por RCA, a la entrada AV
+*Opening Size* (`size`) = Custom, ancho y alto (`winw`, `winh`) 640 × 480, sin bordes
+(`borders` Off), en la salida HDMI que va al conversor U4 (HDMI a AV) y de ahí, por RCA, a la entrada AV
 del televisor de tubo (planos E01/E06: W12 y W14, 640 × 480, NTSC). Ajusta el overscan del tubo con un *Transform TOP* si recorta los bordes.
 
 ## 7. Audio
@@ -189,12 +206,13 @@ El audio de cada corto sale por la **salida de audio del PC**, que va al auricul
 
 | Operador | Tipo | Parámetros |
 |---|---|---|
-| `audio_in` | **Audio File In CHOP** | *File* (`file`) y *Play* (`play`) los maneja el script. *Play Mode* = **Sequential**, *Repeat* = **Once** ⚠ verifica. Si existe, el script pulsa *Cue Pulse* (`cuepulse`) para reiniciar desde el principio. |
+| `audio_in` | **Audio File In CHOP** | *File* (`file`) y *Play* (`play`) los maneja el script. *Play Mode* (`playmode`) = **Sequential**, *Repeat* (`repeat`) = **Off**. El script pulsa *Cue Pulse* (`cuepulse`) para reiniciar desde el principio. |
 | `audio_out` | **Audio Device Out CHOP** | in0 = `audio_in`. *Device* = la salida que va al auricular. |
 
-* **Si tu versión no reproduce el audio de un `.mp4`**: usa el **Audio Movie CHOP** con el mismo
-  nombre `audio_in` (mismos parámetros `file`/`play`), o extrae el audio con
-  `tools/extract_audio.sh` y pon `AUDIO_EXTENSION = '.wav'` en `papa_config`.
+* Según la documentación, Audio File In reproduce el audio de un `.mp4`. **Si tu versión no lo
+  hace**, extrae el audio con `tools/extract_audio.sh` y pon `AUDIO_EXTENSION = '.wav'` en
+  `papa_config`. (El *Audio Movie CHOP* no sirve de reemplazo directo: no tiene `file`, toma el
+  sonido de un Movie File In TOP.)
 * **Mono, y por qué importa:** el auricular es un solo altavoz y **solo recibe el canal
   izquierdo** del minijack (plano E04 nota 4: «el canal derecho no se usa»). Un corto con el
   sonido repartido entre los dos canales perdería lo que vaya a la derecha. Lo más fiable es
@@ -297,8 +315,8 @@ Los valores de `papa_config` se leen en cada uso: se pueden cambiar con la insta
 ## 12. Límites de esta entrega
 
 * El `.toe` **no** existe: hay que armar la red siguiendo esta guía.
-* Los nombres de parámetros están escritos de memoria de la documentación. `selfcheck()` los
-  verifica, pero **ninguno se ha probado en un TouchDesigner real**.
+* Los nombres de parámetros se contrastaron con la documentación oficial (12/12/2026), pero
+  **ninguno se ha probado en un TouchDesigner real**; `selfcheck()` los verifica en el tuyo.
 * El datamoshing es una **aproximación** (feedback + displace guiado por flujo óptico), no el
   efecto de códec real. Su aspecto depende mucho del material y requiere ajuste a ojo.
 * La salida al televisor de tubo (conversor, overscan) y la cámara de cinta real no se han

@@ -93,30 +93,22 @@ try:
                 text = text.replace("SHORTS_DIR = 'media/shorts'",
                                     "SHORTS_DIR = %r" % os.path.join(REPO, 'media', 'shorts').replace('\\', '/'))
             d.text = text
-    setp(papa.op('main_execute'), 'framestart', True)
+    for toggle in ('start', 'create', 'exit', 'framestart'):   # exit: corta el audio al cerrar
+        setp(papa.op('main_execute'), toggle, True)
 
     # -- serial ----------------------------------------------------------------------
     s = make(papa, 'serialDAT', 'serial1')
     dump(s)
-    setp(s, 'baudrate', 115200)
+    setp(s, 'baudrate', '115200')
+    setp(s, 'format', 'perline')
+    setp(s, 'dtr', 'enable')          # para que el Uno se reinicie al abrir y mande READY
     setp(s, 'callbacks', 'serial_callbacks')
 
     # -- video -----------------------------------------------------------------------
     mv = make(papa, 'moviefileinTOP', 'movie')
     dump(mv, ['play', 'index', 'unit', 'file', 'cue', 'loop', 'extend'])
-    for par, val in (('playmode', 'specify'), ('unit', 'seconds')):
-        try:
-            p = getattr(mv.par, par)
-            names = list(p.menuNames)
-            say('movie.%s menú: %s' % (par, names))
-            hit = [n for n in names if val in n.lower()]
-            if hit:
-                p.val = hit[0]
-                say('  movie.%s = %s ✔' % (par, hit[0]))
-            else:
-                say('  ✘ ninguna opción de movie.%s contiene %r' % (par, val))
-        except Exception as exc:
-            say('✘ movie.%s: %s' % (par, exc))
+    setp(mv, 'playmode', 'specify')
+    setp(mv, 'indexunit', 'seconds')
     setp(mv, 'play', 0)
 
     cam = make(papa, 'videodeviceinTOP', 'cam_in')
@@ -125,6 +117,10 @@ try:
     fit = make(papa, 'fitTOP', 'cam_fit')
     wire(fit, cam)
     dump(fit, ['res', 'fit', 'output'])
+    setp(fit, 'fit', 'fill')
+    setp(fit, 'outputresolution', 'custom')
+    setp(fit, 'resolutionw', 640)
+    setp(fit, 'resolutionh', 480)
 
     flow = make(papa, 'opticalflowTOP', 'flow')
     wire(flow, mv)
@@ -135,6 +131,15 @@ try:
     wire(disp, fb, 0)
     wire(disp, flow, 1)
     dump(disp)
+    # El flujo óptico viene con signo, en anchos de pantalla por segundo (sin movimiento = 0).
+    # Peso negativo: cada píxel se toma de «atrás», así la imagen se arrastra con el movimiento.
+    # -1/60 (y por 4/3 en vertical) la sigue exactamente a 60 fps; más negativo exagera.
+    setp(disp, 'horzsource', 'red')
+    setp(disp, 'vertsource', 'green')
+    setp(disp, 'midpointx', 0)
+    setp(disp, 'midpointy', 0)
+    setp(disp, 'displaceweightx', -0.02)
+    setp(disp, 'displaceweighty', -0.022)
     inj = make(papa, 'crossTOP', 'inject_cross')
     wire(inj, disp, 0)
     wire(inj, fit, 1)
@@ -151,8 +156,13 @@ try:
     ft = make(papa, 'textTOP', 'final_text')
     dump(ft, ['wrap', 'text', 'font', 'align', 'bg', 'res'])
     for t in (ht, ft):
+        setp(t, 'outputresolution', 'custom')
         setp(t, 'resolutionw', 640)
         setp(t, 'resolutionh', 480)
+        setp(t, 'alignx', 'center')
+        setp(t, 'aligny', 'center')
+        setp(t, 'bgalpha', 0)
+    setp(ft, 'wordwrap', 1)
     hl = make(papa, 'levelTOP', 'hint_level')
     wire(hl, ht)
     fl = make(papa, 'levelTOP', 'final_level')
@@ -165,11 +175,10 @@ try:
     bg = make(papa, 'constantTOP', 'bg_black')
     setp(bg, 'resolutionw', 640)
     setp(bg, 'resolutionh', 480)
-    for par in ('outputresolution',):
-        try:
-            getattr(bg.par, par).val = 'custom'
-        except Exception as exc:
-            say('✘ bg_black.%s: %s (menú: %s)' % (par, exc, [q.name for q in bg.pars() if 'res' in q.name]))
+    setp(bg, 'outputresolution', 'custom')
+    for channel in ('colorr', 'colorg', 'colorb'):
+        setp(bg, channel, 0)
+    setp(bg, 'alpha', 1)
     oh = make(papa, 'overTOP', 'over_hint')
     wire(oh, hl, 0)
     wire(oh, sl, 1)
@@ -185,12 +194,16 @@ try:
     win = make(papa, 'windowCOMP', 'tv_window')
     dump(win, ['winop', 'win', 'borders', 'monitor'])
     setp(win, 'winop', 'out')
+    setp(win, 'size', 'custom')       # si no, el ancho y el alto de abajo no se usan
     setp(win, 'winw', 640)
     setp(win, 'winh', 480)
+    setp(win, 'borders', 0)
 
     # -- audio -----------------------------------------------------------------------
     ai = make(papa, 'audiofileinCHOP', 'audio_in')
     dump(ai)
+    setp(ai, 'playmode', 'sequential')
+    setp(ai, 'repeat', 'off')
     ao = make(papa, 'audiodeviceoutCHOP', 'audio_out')
     wire(ao, ai)
     dump(ao, ['device', 'volume', 'left', 'right', 'channel'])

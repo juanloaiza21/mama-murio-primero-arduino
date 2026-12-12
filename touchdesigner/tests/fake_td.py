@@ -70,9 +70,10 @@ class FakeOp:
     def table(self):
         return {r[0]: r[1] for r in self.rows}
 
-    # Serial DAT
-    def send(self, text):
-        self.sent.append(text)
+    # Serial DAT. Como en TouchDesigner: sin `terminator`, se añade un byte nulo.
+    def send(self, *messages, terminator='\0'):
+        for message in messages:
+            self.sent.append(message + terminator)
 
     # Text DAT con código Python
     @property
