@@ -98,6 +98,15 @@ simulator/virtual_ports.sh
 `install PortName=COM10 PortName=COM11`. TouchDesigner usa `COM10`; el simulador, `COM11`
 (es su valor por omisión).
 
+**Windows sin com0com (sin instalar drivers).** `tools/tcp_pair.py` es un cable virtual por TCP;
+el simulador y `headless.py` aceptan la URL de pyserial `socket://127.0.0.1:7777` en `--port`:
+
+```powershell
+python tools/tcp_pair.py                                                   # terminal 1
+python touchdesigner/tools/headless.py --port socket://127.0.0.1:7777      # terminal 2
+python simulator/papa_sim.py --port socket://127.0.0.1:7777 --auto         # terminal 3
+```
+
 Luego, en otra terminal:
 
 ```bash
@@ -212,6 +221,7 @@ El contraste con los planos está en [`docs/protocol.md`](docs/protocol.md) §7.
 | Simulador y protocolo | ✔ probados (incluida la conformidad con el firmware) |
 | Máquina de estados y adaptador | ✔ probados con relojes y TouchDesigner simulados |
 | `platformio.ini` | ✔ `pio run -e uno` y `pio test -e native` ejecutados con PlatformIO real. ✘ **No** se cargó el firmware en una placa (`pio run -t upload`). |
+| **Puesta en marcha en Windows, SIN Arduino** (2026-12-11) | ✔ `pio test -e native`: 73/73. ✔ `pio run`: compila (6792 B flash, 456 B RAM). ✔ Python: 177 correctas, 32 omitidas (29 de simavr por falta de cabeceras y 3 de socat, ninguno disponible en Windows). ✔ Sesión completa con el simulador y la máquina real de `headless.py` por `tools/tcp_pair.py` (UP, 4 golpes, cámara en el 2.º, inscripción y audio cortado en el 4.º, DIAL, DOWN, desconexión por falta de HB). ✔ Cortos de prueba generados con ffmpeg. ✔ Corregido: `headless.py` trataba cada lectura del puerto como una línea completa (con un puerto real podía partir mensajes); ahora junta los trozos. ✘ El **Arduino real no se tuvo**: `pio run -t upload`, polaridad del colgador, disco y umbrales de piezos siguen sin comprobar; `HOOK_UP_LEVEL` y `THR/LOCK/WIN` quedan con los valores por omisión. |
 | **Red de nodos de TouchDesigner** | ✘ **nada probado en un TouchDesigner real** (ni el `.toe`, ni los nombres de parámetros, ni el datamoshing, ni el audio) |
 | **Hardware real** | ✘ ni piezos, ni colgador, ni disco, ni el audio al auricular, ni la cámara de cinta, ni el televisor |
 | `docs/planos.pdf` | ✔ leído y contrastado (pines, disco, piezos, cámara, video, audio). ✘ La polaridad del colgador no aparece en los planos: se comprueba en obra. |

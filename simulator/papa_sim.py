@@ -367,7 +367,8 @@ class SerialLink:
         self._serial_mod = serial
         # write_timeout: si TouchDesigner no tiene abierto el otro extremo, descartar
         # en vez de bloquear (el búfer del par virtual es pequeño).
-        self.ser = serial.Serial(port, baud, timeout=0, write_timeout=0.2)
+        # serial_for_url acepta nombres normales (COM3, /dev/tty…) y URL como socket://host:puerto
+        self.ser = serial.serial_for_url(port, baud, timeout=0, write_timeout=0.2)
 
     def read(self) -> bytes:
         n = self.ser.in_waiting

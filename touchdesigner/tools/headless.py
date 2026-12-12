@@ -76,12 +76,15 @@ def run(port, shorts_dir, cfg=papa_config, until=None, timeout=None, quiet=False
     import random
     import serial
 
-    ser = serial.Serial(port, 115200, timeout=0)
+    # serial_for_url acepta nombres normales (COM3, /dev/tty…) y URL como socket://host:puerto
+    ser = serial.serial_for_url(port, 115200, timeout=0)
     io = ConsoleIO(ser, shorts_dir, quiet)
     if io_out is not None:
         io_out.append(io)
     machine = pm.Machine(cfg, io, rng=random.Random(seed))
-    assembler = pm.LineAssembler(True)
+    # Bytes crudos del puerto: pueden llegar partidos (con un COM real, o con socket://, que
+    # entrega de a un byte), así que se juntan hasta el salto de línea.
+    assembler = pm.LineAssembler(False)
     machine.start()
     end = None if timeout is None else time.monotonic() + timeout
     try:
