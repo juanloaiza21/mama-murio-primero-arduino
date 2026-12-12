@@ -52,7 +52,10 @@ static int rx_len = 0;
 static int pin_level[2] = {1, 0};   // hook suelto (pull-up) y disco cerrado
 static int adc_mv[4] = {0, 0, 0, 0};
 
-static double now_ms(void) { return (double)avr->cycle / (double)CYCLES_PER_MS; }
+// Algunas versiones de simavr ponen avr->cycle a 0 en avr_reset(); cycle_base compensa eso
+// para que el tiempo del escenario sea continuo con cualquier versión.
+static avr_cycle_count_t cycle_base = 0;
+static double now_ms(void) { return (double)(cycle_base + avr->cycle) / (double)CYCLES_PER_MS; }
 
 static void on_uart_out(struct avr_irq_t* irq, uint32_t value, void* param) {
   (void)irq; (void)param;
@@ -114,7 +117,7 @@ static int cmp_events(const void* x, const void* y) {
 
 static void run_until(double t_ms) {
   const avr_cycle_count_t target = (avr_cycle_count_t)(t_ms * (double)CYCLES_PER_MS);
-  while (avr->cycle < target) {
+  while (cycle_base + avr->cycle < target) {
     avr_run(avr);
     if (avr->state == cpu_Crashed || avr->state == cpu_Done || avr->state == cpu_Stopped) {
       printf("%.3f CRASH estado=%d\n", now_ms(), avr->state);
@@ -203,7 +206,11 @@ int main(int argc, char** argv) {
         avr_raise_irq(avr_io_getirq(avr, AVR_IOCTL_UART_GETIRQ('0'), UART_IRQ_INPUT), (uint32_t)e->a);
         break;
       case EV_RESET:
-        avr_reset(avr);          // simavr conserva la EEPROM, igual que la placa real
+        {
+          const avr_cycle_count_t before = avr->cycle;
+          avr_reset(avr);        // simavr conserva la EEPROM, igual que la placa real
+          cycle_base += before - avr->cycle;
+        }
         uart_setup();
         rx_len = 0;
         drive_pins(1);

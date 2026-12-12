@@ -31,7 +31,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 HARNESS_SRC = HERE / 'simavr_harness.c'
 DEFAULT_ELF = REPO / 'firmware' / '.pio' / 'build' / 'uno' / 'firmware.elf'
-SIMAVR_INCLUDE = Path('/usr/include/simavr')
+SIMAVR_INCLUDE = Path(os.environ.get('PAPA_SIMAVR_INCLUDE', '/usr/include/simavr'))
+# Extras para enlazar si simavr no está instalado en el sistema (p. ej. compilado a mano en
+# Windows con MSYS2): PAPA_SIMAVR_LIBDIR=<carpeta con libsimavr.a>
+SIMAVR_LIBDIR = os.environ.get('PAPA_SIMAVR_LIBDIR')
 
 Ev = namedtuple('Ev', 't kind text')
 LINE = re.compile(r'^(\d+(?:\.\d+)?) (RX|LED|RESET|CRASH)\s*(.*)$')
@@ -54,7 +57,12 @@ def harness(tmp_path_factory):
         pytest.skip('faltan las cabeceras de simavr (apt install libsimavr-dev libelf-dev)')
     exe = tmp_path_factory.mktemp('simavr') / 'simavr_harness'
     cmd = ['gcc', '-O1', '-Wall', '-Wextra', '-I', str(SIMAVR_INCLUDE),
-           '-o', str(exe), str(HARNESS_SRC), '-lsimavr', '-lelf']
+           '-o', str(exe), str(HARNESS_SRC)]
+    if SIMAVR_LIBDIR:
+        cmd += ['-L', SIMAVR_LIBDIR]
+    cmd += ['-lsimavr', '-lelf']
+    if os.name == 'nt':
+        cmd += ['-lws2_32']      # simavr usa sockets (gdb) y en Windows son una biblioteca aparte
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         pytest.skip('no se pudo compilar el arnés de simavr: ' + r.stderr[-300:])
