@@ -218,8 +218,24 @@ y `PAPA_SIMAVR_LIBDIR`.
 El datamoshing es, igual que en TouchDesigner, una aproximación (flujo óptico + arrastre); no se
 verá idéntico en los dos.
 
-En Windows, `tools/make_test_shorts.sh` (Git Bash) no encuentra la fuente y una ruta con `C:`
-rompe el filtro de ffmpeg: copia una fuente a la raíz y usa `FONT=arial.ttf`.
+### Desde un clon nuevo, en Windows
+
+Una vez por computador: instala Python, ffmpeg, Git y MSYS2 (`winget install
+Python.Python.3.12 Gyan.FFmpeg Git.Git MSYS2.MSYS2`, uno por uno) y, en la terminal
+**MSYS2 UCRT64**, desde la carpeta del repositorio:
+
+```bash
+bash tools/build_simavr.sh
+```
+
+Después, este comando instala las dependencias, compila el firmware, genera los cortos de
+prueba si faltan y abre la simulación:
+
+```powershell
+powershell -File tools\simular.ps1
+```
+
+`-Pantalla 1` la abre en el segundo monitor.
 
 ## Cómo se recorre la experiencia
 

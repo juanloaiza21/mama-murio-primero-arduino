@@ -28,6 +28,18 @@ for f in /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
   [ -n "$FONT" ] && [ -f "$FONT" ] && break
   [ -f "$f" ] && FONT=$f
 done
+# Windows (Git Bash): el filtro de ffmpeg no admite una ruta con «C:», así que se usa una
+# copia temporal de Arial con ruta relativa, dentro de la carpeta de salida.
+if { [ -z "$FONT" ] || [ ! -f "$FONT" ]; } && command -v cygpath >/dev/null; then
+  WINFONT="$(cygpath -W)/Fonts/arialbd.ttf"
+  if [ -f "$WINFONT" ]; then
+    OUT=$(cd "$OUT" && pwd)
+    cp "$WINFONT" "$OUT/fuente_tmp.ttf"
+    trap 'rm -f "$OUT/fuente_tmp.ttf"' EXIT
+    cd "$OUT"
+    FONT=fuente_tmp.ttf
+  fi
+fi
 [ -n "$FONT" ] && [ -f "$FONT" ] || { echo "No encontré una fuente; define FONT=/ruta/a/fuente.ttf" >&2; exit 1; }
 
 for i in $(seq 1 "$COUNT"); do

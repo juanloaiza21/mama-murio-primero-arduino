@@ -1,0 +1,2 @@
+# bash no admite finales de línea de Windows
+*.sh text eol=lf
